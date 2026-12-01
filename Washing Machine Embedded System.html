@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Washing Machine Embedded System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a lab handout that works; clear, exact, a little bit of drawing-office craft
+   IDEA: an engineer's blueprint sheet that comes alive when the machine runs
+   PICTURE: the cutaway and the control block diagram, with signals pulsing along the wires
+   COLOUR and TYPE: blueprint blue ground with fine grid, white linework, cyan for live signals, coral for faults; Barlow Condensed + Barlow
+   LAYOUT: cutaway and notes left, control system right, run controls across the bottom; stacks on phones */
+:root{color-scheme:dark;--bg:#0d3a8a;--bg2:#0b3279;--ink:#eef4ff;--mute:#a9c0e8;--line:rgba(255,255,255,.62);--faint:rgba(255,255,255,.18);--live:#7ff3ff;--bad:#ff8a7a;--card:rgba(255,255,255,.06)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;
+background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:24px 24px}
+h1,h2,h3{font-family:'Barlow Condensed',Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px);font-weight:700}
+h2{font-size:22px;font-weight:600}h3{font-size:17px;font-weight:600}
+.band{padding:clamp(18px,3vw,40px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--mute);max-width:66ch;margin:10px 0 0}
+.sheet{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:clamp(16px,2.5vw,32px);margin-top:20px;border:1.5px solid var(--line);padding:clamp(12px,2vw,22px);border-radius:4px;background:rgba(5,25,70,.25)}
+@media(max-width:900px){.sheet{grid-template-columns:minmax(0,1fr)}}
+.cut svg{width:100%;max-width:330px;display:block;margin:0 auto}
+.cut .st{fill:none;stroke:var(--line);stroke-width:1.6;stroke-linejoin:round}
+.cut .fa{fill:none;stroke:var(--faint);stroke-width:1.2}
+.hot{cursor:pointer}.hot circle.n{fill:var(--bg2);stroke:var(--ink);stroke-width:1.6}
+.hot text{fill:var(--ink);font:600 13px Barlow,sans-serif;text-anchor:middle;pointer-events:none}
+.hot circle.t{fill:transparent}
+.hot.sel circle.n{fill:var(--ink)}.hot.sel text{fill:var(--bg)}
+.hot:focus-visible circle.n{stroke:var(--live);stroke-width:3}
+.info{border:1.5px solid var(--line);border-radius:4px;padding:12px 14px;margin-top:14px;background:var(--card);min-height:120px}
+.info p{margin:6px 0 0;font-size:15px}.info .tag{color:var(--live);font-size:14px;margin-top:8px}
+/* control diagram */
+.ctrl{position:relative}
+.cg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"ilab ui olab" "ins mcu outs" ". low .";column-gap:clamp(28px,4vw,56px);row-gap:16px;position:relative;z-index:1}
+.lab{font:600 15px 'Barlow Condensed',sans-serif;color:var(--mute);align-self:end}
+.ins{grid-area:ins;display:grid;gap:8px;align-content:start}.outs{grid-area:outs;display:grid;gap:8px;align-content:start}
+.blk{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--bg2);border:1.5px solid var(--line);border-radius:4px;padding:7px 10px;cursor:pointer;min-height:48px;position:relative;transition:box-shadow .2s,border-color .2s,background .2s}
+.blk b{display:block;font:600 15px/1.15 'Barlow Condensed',sans-serif}
+.blk small{display:block;color:var(--mute);font-size:12.5px;line-height:1.25}
+.blk .rd{position:absolute;right:8px;top:7px;font:600 14px 'Barlow Condensed',sans-serif;color:var(--mute);white-space:nowrap}
+.blk.on{border-color:var(--live);box-shadow:0 0 0 1px var(--live),0 0 18px rgba(127,243,255,.35)}
+.blk.on .rd{color:var(--live)}
+.blk.sel{background:#1d4fa8;border-color:var(--ink)}
+.blk.dead{border-color:var(--bad);border-style:dashed}.blk.dead .rd{color:var(--bad)}
+.blk.err{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad),0 0 18px rgba(255,138,122,.4)}
+.ui{grid-area:ui}.mcu{grid-area:mcu;padding:12px}
+.mcu ul{list-style:none;padding:0;margin:8px 0 0;font-size:13.5px;line-height:1.35}
+.mcu li{padding:2px 0 2px 14px;position:relative;color:var(--mute)}
+.mcu li::before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border:1px solid var(--mute);border-radius:50%}
+.mcu li.on{color:var(--live)}.mcu li.on::before{background:var(--live);border-color:var(--live)}
+.mcu li.err{color:var(--bad)}.mcu li.err::before{background:var(--bad);border-color:var(--bad)}
+.chip{width:46px;height:30px;margin:6px 0 0;border:1.5px solid var(--line);border-radius:3px;position:relative}
+.chip::before,.chip::after{content:"";position:absolute;left:6px;right:6px;height:5px;border-left:1.5px dotted var(--line);border-right:1.5px dotted var(--line);background:repeating-linear-gradient(90deg,var(--line) 0 1.5px,transparent 1.5px 7px)}
+.chip::before{top:-7px}.chip::after{bottom:-7px}
+.low{grid-area:low;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#wires{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;overflow:visible}
+#wires path{fill:none;stroke:var(--line);stroke-width:1.4}
+#wires path.pw{stroke-dasharray:6 5;stroke:var(--mute)}
+#wires path.live{stroke:var(--live);stroke-width:2.2;stroke-dasharray:7 7;animation:flow .6s linear infinite}
+#wires .hd{fill:var(--line)}
+@keyframes flow{to{stroke-dashoffset:-14}}
+@media(max-width:640px){.cg{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"ui ui" "ilab ilab" "ins ins" "mcu mcu" "olab olab" "outs outs" "low low";column-gap:10px}
+.ins,.outs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.blk .rd{position:static;display:block;margin-top:2px}.mcu ul{columns:2;column-gap:12px}#wires{display:none}
+.lab::after{content:" ↓";color:var(--live)}}
+/* run */
+.run{margin-top:22px;border:1.5px solid var(--line);border-radius:4px;padding:clamp(12px,2vw,20px);background:rgba(5,25,70,.25)}
+.rg{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;margin-top:12px}
+@media(max-width:820px){.rg{grid-template-columns:minmax(0,1fr)}}
+.steps{display:flex;flex-wrap:wrap;gap:0;margin-top:12px;counter-reset:s}
+.steps span{flex:1 1 80px;padding:8px 10px;border:1.5px solid var(--line);margin:-1px 0 0 -1px;font:600 15px 'Barlow Condensed',sans-serif;color:var(--mute);counter-increment:s}
+.steps span::before{content:counter(s) ". ";font-weight:500}
+.steps span.on{color:var(--bg);background:var(--live);border-color:var(--live)}
+.steps span.done{color:var(--ink)}.steps span.bad{background:var(--bad);color:#2a0b07;border-color:var(--bad)}
+.now{font-size:16px;margin:12px 0 0;min-height:48px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:0 18px;border-radius:4px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);font:600 16px Barlow,sans-serif;cursor:pointer}
+.btn.go{background:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--live);outline-offset:2px}
+.tog{display:grid;gap:6px}
+.tog label{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:4px 10px;border:1.5px solid var(--faint);border-radius:4px;cursor:pointer;font-size:15px}
+.tog input{appearance:none;width:46px;height:26px;border-radius:13px;background:var(--bad);position:relative;flex:none;cursor:pointer;margin:0}
+.tog input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.tog input:checked{background:#2fbf8f}.tog input:checked::after{left:23px}
+.log{list-style:none;padding:0;margin:12px 0 0;font-size:14.5px;max-height:220px;overflow:auto}
+.log li{padding:5px 0;border-top:1px solid var(--faint)}.log li.f{color:var(--bad);font-weight:600}.log li.w{color:#ffd3a8}.log li.ok{color:var(--live)}
+.notes{margin-top:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;font-size:15px}
+.notes div{border-top:1.5px solid var(--line);padding-top:10px}.notes p{margin:6px 0 0;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){#wires path.live{animation:none;stroke-dasharray:none}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:0"><div class="wrap">
+<h1>Inside a washing machine's embedded system</h1>
+<p class="lede">Tap any numbered part or block to see what it does and how it connects. Then run a wash cycle and watch signals move from sensors, through the microcontroller, out to the actuators. Switch a sensor off to see how the controller copes.</p>
+</div></header>
+
+<main class="band"><div class="wrap">
+<div class="sheet">
+<section class="cut" aria-label="Cutaway of the machine">
+<h2>The machine</h2>
+<svg viewBox="0 0 320 400" role="group" aria-label="Cutaway with numbered parts">
+<rect class="st" x="20" y="18" width="280" height="350" rx="12"/>
+<line class="st" x1="20" y1="82" x2="300" y2="82"/>
+<rect class="st" x="34" y="32" width="72" height="34" rx="3"/><line class="fa" x1="40" y1="49" x2="100" y2="49"/>
+<rect class="st" x="138" y="36" width="64" height="26" rx="3"/><text x="170" y="54" fill="#7ff3ff" font-size="14" font-family="Barlow Condensed, sans-serif" text-anchor="middle">1:20</text>
+<circle class="st" cx="246" cy="49" r="17"/><line class="st" x1="246" y1="49" x2="246" y2="35"/>
+<circle class="fa" cx="160" cy="215" r="104" stroke-dasharray="4 4"/>
+<circle class="st" cx="160" cy="215" r="84"/>
+<g class="fa"><circle cx="160" cy="215" r="62" stroke-dasharray="1.5 7" stroke-width="2.2"/><circle cx="160" cy="215" r="44" stroke-dasharray="1.5 7" stroke-width="2.2"/></g>
+<circle class="st" cx="160" cy="215" r="96" stroke-width="3"/>
+<rect class="st" x="252" y="202" width="12" height="26" rx="2"/>
+<polyline class="st" points="110,300 118,292 126,300 134,292 142,300 150,292 158,300 166,292 174,300 182,292 190,300 198,292 206,300"/>
+<rect class="st" x="250" y="94" width="30" height="16" rx="2"/><rect class="st" x="250" y="112" width="30" height="16" rx="2"/>
+<path class="st" d="M250 102 C 200 100, 130 100, 106 60"/>
+<rect class="st" x="268" y="146" width="22" height="22" rx="3"/><path class="fa" d="M279 168 V 300 Q 279 318 240 318 H 175"/>
+<path class="st" d="M160 319 V 336 H 92"/><circle class="st" cx="78" cy="340" r="14"/><path class="st" d="M64 340 H 30"/>
+<rect class="st" x="216" y="322" width="64" height="30" rx="4"/><line class="fa" x1="226" y1="322" x2="226" y2="352"/><line class="fa" x1="236" y1="322" x2="236" y2="352"/>
+<path class="fa" d="M248 322 L 172 228"/>
+<g class="st"><line x1="128" y1="312" x2="112" y2="362"/><rect x="115" y="330" width="9" height="18" transform="rotate(18 119 339)"/><line x1="192" y1="312" x2="202" y2="362"/></g>
+<g id="hots"></g>
+</svg>
+<div class="info" id="info" aria-live="polite"><h3>Pick a part</h3><p>Each numbered part links to the blocks in the control system that sense it or drive it. Some parts, like the shock absorbers, are purely mechanical and have no link at all.</p></div>
+</section>
+
+<section class="ctrl" aria-label="Embedded control system">
+<h2 style="margin-bottom:12px">The embedded control system</h2>
+<div style="position:relative">
+<svg id="wires" aria-hidden="true"></svg>
+<div class="cg" id="cg">
+<div class="lab" style="grid-area:ilab">Inputs (sensors)</div>
+<div class="lab" style="grid-area:olab">Outputs (actuators)</div>
+<button class="blk ui" data-b="ui"><b>User interface</b><small>Buttons, dial, display, LEDs</small></button>
+<div class="ins" id="ins"></div>
+<button class="blk mcu" data-b="mcu"><b>Microcontroller</b><small>Reads inputs, decides, sets outputs</small><div class="chip"></div><ul id="algos"></ul></button>
+<div class="outs" id="outs"></div>
+<div class="low"><button class="blk" data-b="mem"><b>Memory</b><small>Flash program, EEPROM settings</small></button><button class="blk" data-b="pow"><b>Power supply</b><small>Mains in, low-voltage DC out</small></button></div>
+</div>
+</div>
+</section>
+</div>
+
+<section class="run" aria-label="Run a wash cycle">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center">
+<h2>Run a 40°C wash</h2>
+<div class="btns"><button class="btn go" id="play">Run cycle</button><button class="btn" id="reset">Reset</button></div>
+</div>
+<div class="steps" id="steps"></div>
+<p class="now" id="now">Press Run cycle. Each step shows which sensor the controller is waiting on and which actuators it has switched on.</p>
+<div class="rg">
+<div><h3>What happened</h3><ol class="log" id="log"></ol></div>
+<div><h3>Break a sensor</h3><p style="margin:4px 0 8px;color:var(--mute);font-size:14.5px">A failed sensor gets stuck on its last reading. The real value carries on changing, so you can compare what the controller sees with what's actually happening.</p><div class="tog" id="tog"></div></div>
+</div>
+</section>
+
+<section class="notes">
+<div><h3>Closed loop or open loop?</h3><p>Fill, Heat and Spin all wait for a sensor reading before moving on. That's closed-loop control. A step that just runs for a set time is open loop. Find one in the cycle.</p></div>
+<div><h3>Where does the mains go?</h3><p>The microcontroller runs on about 5 V. The heater, pump, valves and motor all run on mains, switched by relays or triacs. The dashed wires show that power path.</p></div>
+<div><h3>Try this</h3><p>Fail the temperature sensor and run the cycle. What does the controller see, how hot does the water really get, and how does the machine stop itself?</p></div>
+</section>
+</div></main>
+
+<script>
+{
+const IN=[
+{id:'level',n:'Water level',s:'Pressure sensor',t:'A thin tube runs up from the bottom of the tub. As water rises, the air trapped in the tube is squeezed and the sensor turns that pressure into a signal. This is how the machine knows it is full or empty.'},
+{id:'temp',n:'Temperature',s:'NTC thermistor',t:'Its resistance falls as it warms up. The microcontroller reads it through an analogue-to-digital converter and compares it with the target temperature.'},
+{id:'door',n:'Door status',s:'Lock switch',t:'A simple on/off signal. It confirms that the door is shut and the lock has actually engaged, not just that the controller asked it to.'},
+{id:'tacho',n:'Motor speed',s:'Tacho sensor',t:'Gives a pulse for every turn of the motor. Counting pulses tells the controller the real rpm, so it can adjust power to hold the speed it wants.'},
+{id:'vib',n:'Imbalance',s:'Accelerometer',t:'Detects the drum wobbling when the load is bunched up. Some machines work this out from motor current instead of using a separate sensor.'}];
+const OUT=[
+{id:'valves',n:'Water inlet valves',s:'Open / close',t:'Mains-powered solenoid valves. Usually there are two, and one of them sends water through the detergent drawer.'},
+{id:'heater',n:'Heating element',s:'On / off',t:'About 2 kW on mains, switched by a relay. The controller only allows it on when the water level is high enough to cover it.'},
+{id:'motor',n:'Drum motor',s:'Speed and direction',t:'The controller sets speed and direction, then uses the tacho reading to correct it. During washing it turns the drum back and forth.'},
+{id:'pump',n:'Drain pump',s:'On / off',t:'A small mains pump that empties the tub.'},
+{id:'lock',n:'Door lock solenoid',s:'Lock / unlock',t:'Holds the door shut whenever there is water in the drum or the drum is moving.'},
+{id:'buzzer',n:'Buzzer and LEDs',s:'Status and alerts',t:'Tells the user what is happening, and shows error codes when something goes wrong.'}];
+const OTHER={ui:{n:'User interface',t:'Buttons and the dial are inputs. The display and LEDs are outputs. It is the only part of the system that talks both ways with the microcontroller.'},
+mcu:{n:'Microcontroller',t:'A small computer on one chip. It runs the program stored in flash in a continuous loop: read the inputs, decide what to do, set the outputs.'},
+mem:{n:'Memory',t:'Flash memory holds the program. EEPROM keeps settings and the last error codes even when the machine is switched off.'},
+pow:{n:'Power supply',t:'Takes mains AC and makes low-voltage DC, roughly 5 V for the logic and 12 to 24 V for relays. The heavy loads (heater, motor, pump, valves) run straight from mains, switched by relays or triacs that the microcontroller controls.'}};
+const ALG=[['level','Water level control'],['temp','Temperature control'],['speed','Motor speed control'],['seq','Timing and sequencing'],['door','Door lock control'],['imb','Imbalance detection'],['err','Error detection and handling'],['ui','User interface handling']];
+const PARTS=[
+{x:70,y:49,n:'Detergent drawer',t:'Water from one of the inlet valves flushes through the drawer and carries the detergent into the drum. The drawer has no electronics of its own.',l:['valves']},
+{x:170,y:72,n:'Control panel',t:'This is where the user interface lives: the dial, buttons and display.',l:['ui']},
+{x:258,y:240,n:'Door and lock assembly',t:'Has both an actuator (the lock solenoid) and a sensor (the lock switch), so the controller can check that the lock really worked.',l:['door','lock']},
+{x:160,y:215,n:'Drum',t:'The motor turns it, through a belt or direct drive. Its speed is measured by the tacho on the motor.',l:['motor','tacho']},
+{x:158,y:278,n:'Heating element',t:'Sits in the bottom of the tub, with the temperature sensor close to it.',l:['heater','temp']},
+{x:265,y:84,n:'Water inlet valves',t:'Connected to the cold supply at the back of the machine.',l:['valves']},
+{x:279,y:186,n:'Pressure sensor',t:'Measures the water level through the tube that runs down to the tub.',l:['level']},
+{x:78,y:316,n:'Drain pump',t:'Pumps water out of the bottom of the tub into the waste pipe.',l:['pump']},
+{x:248,y:370,n:'Motor',t:'Drives the drum. The tacho sensor is built into the motor.',l:['motor','tacho']},
+{x:150,y:352,n:'Shock absorbers',t:'Purely mechanical. They damp the drum\'s movement, and nothing in the control system drives them. The imbalance sensor picks up what they can\'t absorb.',l:[]}];
+const STEPS=[
+{k:'start',n:'Start',in:['door'],al:['door','ui','seq'],d:'Lock the door, then wait for the lock switch to confirm it.'},
+{k:'fill',n:'Fill',in:['level'],al:['level','seq'],d:'Inlet valves open. Waiting for the pressure sensor to report full.'},
+{k:'heat',n:'Heat',in:['temp','level'],al:['temp','seq'],d:'Heater on. Waiting for the thermistor to reach 40°C.'},
+{k:'wash',n:'Wash',in:['tacho'],al:['speed','seq'],d:'Drum turns back and forth at 50 rpm. The tacho feedback keeps the speed steady.'},
+{k:'drain',n:'Drain',in:['level'],al:['level','seq'],d:'Pump on. Waiting for the pressure sensor to report empty.'},
+{k:'spin',n:'Spin',in:['tacho','vib'],al:['speed','imb','seq'],d:'Ramping up to 1200 rpm and watching for an unbalanced load.'},
+{k:'end',n:'End',in:['door'],al:['door','ui','seq'],d:'Drum stopped and empty, so unlock the door and sound the buzzer.'}];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const blk=b=>`<button class="blk" data-b="${b.id}" id="b-${b.id}"><b>${b.n}</b><small>${b.s}</small><span class="rd" id="r-${b.id}"></span></button>`;
+$('ins').innerHTML=IN.map(blk).join('');$('outs').innerHTML=OUT.map(blk).join('');
+document.querySelectorAll('.ui,.mcu,.low .blk').forEach(e=>e.id='b-'+e.dataset.b);
+$('algos').innerHTML=ALG.map(([k,t])=>`<li data-a="${k}">${t}</li>`).join('');
+$('hots').innerHTML=PARTS.map((p,i)=>`<g class="hot" tabindex="0" role="button" aria-label="${i+1}. ${p.n}" data-p="${i}"><circle class="t" cx="${p.x}" cy="${p.y}" r="20"/><circle class="n" cx="${p.x}" cy="${p.y}" r="11"/><text x="${p.x}" y="${p.y+4.5}">${i+1}</text></g>`).join('');
+$('steps').innerHTML=STEPS.map(s=>`<span>${s.n}</span>`).join('');
+$('tog').innerHTML=IN.map(b=>`<label>${b.n} <small style="color:var(--mute)">${b.s}</small><input type="checkbox" checked data-s="${b.id}" aria-label="${b.n} sensor working"></label>`).join('');
+
+/* ---------- selection ---------- */
+let selB=null,selP=null;
+function select(kind,v){selB=kind==='b'?v:null;selP=kind==='p'?v:null;
+document.querySelectorAll('.hot').forEach(h=>h.classList.toggle('sel',selP!==null&&+h.dataset.p===selP||selB!==null&&PARTS[+h.dataset.p].l.includes(selB)));
+const linked=selP!==null?PARTS[selP].l:selB?[selB]:[];
+document.querySelectorAll('.blk').forEach(b=>b.classList.toggle('sel',linked.includes(b.dataset.b)));
+let h='';
+if(selP!==null){const p=PARTS[selP];h=`<h3>${selP+1}. ${esc(p.n)}</h3><p>${esc(p.t)}</p><p class="tag">${p.l.length?'Linked to: '+p.l.map(id=>find(id).n).join(', '):'Not connected to the control system'}</p>`}
+else if(selB){const b=find(selB);const isIn=IN.some(x=>x.id===selB),isOut=OUT.some(x=>x.id===selB);
+const parts=PARTS.map((p,i)=>p.l.includes(selB)?i+1:0).filter(Boolean);
+h=`<h3>${esc(b.n)}${b.s?' · '+esc(b.s):''}</h3><p>${esc(b.t)}</p><p class="tag">${isIn?'Input: signal flows into the microcontroller.':isOut?'Output: driven by the microcontroller.':''}${parts.length?' Shown on the cutaway as '+parts.join(' and ')+'.':''}</p>`}
+$('info').innerHTML=h||$('info').innerHTML}
+const find=id=>IN.find(x=>x.id===id)||OUT.find(x=>x.id===id)||OTHER[id];
+document.addEventListener('click',e=>{const b=e.target.closest('.blk');if(b){select('b',b.dataset.b);return}
+const h=e.target.closest('.hot');if(h)select('p',+h.dataset.p)});
+$('hots').addEventListener('keydown',e=>{const h=e.target.closest('.hot');if(h&&(e.key==='Enter'||e.key===' ')){e.preventDefault();select('p',+h.dataset.p)}});
+
+/* ---------- wires ---------- */
+function wires(){const svg=$('wires'),host=svg.parentElement.getBoundingClientRect();if(getComputedStyle(svg).display==='none')return;
+const r=id=>{const q=$('b-'+id).getBoundingClientRect();return{l:q.left-host.left,r:q.right-host.left,t:q.top-host.top,b:q.bottom-host.top,cx:(q.left+q.right)/2-host.left,cy:(q.top+q.bottom)/2-host.top}};
+const m=r('mcu'),u=r('ui'),me=r('mem'),pw=r('pow');let h='';
+const head=(x,y,dir)=>dir==='r'?`<path class="hd" d="M${x} ${y}l-7 -4v8z"/>`:dir==='l'?`<path class="hd" d="M${x} ${y}l7 -4v8z"/>`:dir==='u'?`<path class="hd" d="M${x} ${y}l-4 7h8z"/>`:`<path class="hd" d="M${x} ${y}l-4 -7h8z"/>`;
+const bl=m.l-18,br=m.r+18;
+IN.forEach((b,i)=>{const q=r(b.id);const ty=Math.min(m.b-14,Math.max(m.t+20,q.cy));h+=`<path data-w="${b.id}" d="M${q.r} ${q.cy}H${bl}V${ty}H${m.l-1}"/>`});
+h+=head(m.l,Math.min(m.b-14,Math.max(m.t+20,m.cy)),'r');
+OUT.forEach(b=>{const q=r(b.id);const sy=Math.min(m.b-14,Math.max(m.t+20,q.cy));h+=`<path data-w="${b.id}" d="M${m.r} ${sy}H${br}V${q.cy}H${q.l-1}"/>`+head(q.l,q.cy,'r')});
+h+=`<path data-w="ui" d="M${u.cx} ${u.b+7}V${m.t-7}"/>`+head(u.cx,m.t,'d')+head(u.cx,u.b,'u');
+h+=`<path data-w="mem" d="M${me.cx} ${me.t-7}V${m.b+7}"/>`+head(me.cx,m.b,'u')+head(me.cx,me.t,'d');
+h+=`<path class="pw" d="M${pw.cx} ${pw.t}V${m.b+2}"/>`;
+const lastO=r(OUT[OUT.length-1].id);h+=`<path class="pw" d="M${pw.r} ${pw.cy}H${lastO.cx}V${lastO.b+2}"/>`;
+svg.innerHTML=h;paint()}
+const ro=new ResizeObserver(()=>wires());ro.observe($('cg'));
+
+/* ---------- simulation ---------- */
+const S0=()=>({i:-1,tick:0,level:0,temp:15,rpm:0,vib:0,locked:false,out:{},fault:null,imbDone:false,hold:0,dir:1,done:false});
+let sim=S0(),timer=null;const dead=new Set(),stuck={};
+const actual=id=>id==='level'?sim.level:id==='temp'?sim.temp:id==='tacho'?Math.abs(sim.rpm):id==='vib'?sim.vib:sim.locked?1:0;
+const read=id=>dead.has(id)?stuck[id]:actual(id);
+const fmt=(id,v)=>id==='level'?Math.round(v)+'%':id==='temp'?Math.round(v)+'°C':id==='tacho'?Math.round(v)+' rpm':id==='vib'?(v>50?'High':'Low'):(v?'Locked':'Open');
+function log(t,c){$('log').insertAdjacentHTML('beforeend',`<li class="${c||''}">${esc(t)}</li>`);$('log').scrollTop=1e6}
+function paint(){const st=STEPS[sim.i]||null;const run=!!timer;
+const onIn=new Set(st&&!sim.fault&&!sim.done?st.in:[]);
+IN.forEach(b=>{const e=$('b-'+b.id);e.classList.toggle('on',onIn.has(b.id));e.classList.toggle('dead',dead.has(b.id));
+$('r-'+b.id).textContent=dead.has(b.id)?fmt(b.id,read(b.id))+' (really '+fmt(b.id,actual(b.id))+')':fmt(b.id,actual(b.id))});
+OUT.forEach(b=>{const v=sim.out[b.id]||0;const e=$('b-'+b.id);e.classList.toggle('on',!!v);e.classList.toggle('err',b.id==='buzzer'&&!!sim.fault);
+$('r-'+b.id).textContent=b.id==='motor'?(v?Math.round(Math.abs(sim.rpm))+' rpm':'Off'):b.id==='lock'?(v?'Locked':'Off'):v?'On':'Off'});
+$('b-mcu').classList.toggle('on',run);$('b-ui').classList.toggle('on',run&&st&&(st.k==='start'||st.k==='end'));$('b-mem').classList.toggle('on',run);
+const al=new Set(st&&run?st.al:[]);document.querySelectorAll('#algos li').forEach(li=>{li.classList.toggle('on',al.has(li.dataset.a));li.classList.toggle('err',li.dataset.a==='err'&&!!sim.fault)});
+document.querySelectorAll('#wires path[data-w]').forEach(p=>{const w=p.dataset.w;p.classList.toggle('live',run&&(onIn.has(w)||!!sim.out[w]||(w==='ui'&&$('b-ui').classList.contains('on'))||(w==='mem')))});
+[...$('steps').children].forEach((s,j)=>{s.className=j===sim.i?(sim.fault?'bad':sim.done?'done':'on'):j<sim.i?'done':''})}
+function next(){sim.i++;sim.tick=0;const st=STEPS[sim.i];if(!st){finish();return}$('now').textContent=st.n+': '+st.d;log('Step '+(sim.i+1)+': '+st.n)}
+function fail(code,msg){sim.fault=code;sim.out={buzzer:1,lock:(sim.level>0||sim.rpm)?1:0};stop();log(code+': '+msg,'f');$('now').textContent='Stopped with error '+code+'. The display shows the code and the buzzer sounds.';paint()}
+function finish(){sim.done=true;sim.i=STEPS.length-1;stop();log('Cycle complete. Door unlocked.','ok');$('now').textContent='Done. The controller only unlocked the door once the drum was empty and still.';paint()}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Run cycle';$('play').disabled=!!sim.fault||sim.done}
+function tick(){const st=STEPS[sim.i];sim.tick++;const o=sim.out;
+switch(st.k){
+case'start':o.lock=1;if(sim.tick>4)sim.locked=true;if(read('door')){next()}else if(sim.tick>22)fail('E30','The lock switch never confirmed the door was locked, so the controller refuses to let water in.');break;
+case'fill':o.valves=1;sim.level=Math.min(100,sim.level+4);if(sim.level>=100&&sim.tick%10===0&&dead.has('level'))log('Water at the top of the tub and still running in.','w');
+if(read('level')>=100){o.valves=0;next()}else if(sim.tick>45){o.valves=0;fail('E10','Fill timeout. The level never reported full, so the controller shut the valves. A real machine also has an anti-flood switch for this.')}break;
+case'heat':if(read('level')<50){fail('E21','Heater blocked: the controller does not believe there is enough water to cover the element.');break}
+o.heater=1;sim.temp+=1;if(read('temp')>=40){o.heater=0;next()}else if(sim.tick>50){o.heater=0;fail('E20','Heating timeout. The thermistor never reached 40°C. The water is really at '+Math.round(sim.temp)+'°C, hot enough to shrink wool.')}break;
+case'wash':o.motor=1;if(sim.tick%10===0)sim.dir*=-1;sim.rpm=50*sim.dir;
+if(dead.has('tacho')&&sim.tick>8){fail('E40','No speed feedback from the tacho. The controller cannot tell whether the motor is turning, so it stops.')}else if(sim.tick>30){o.motor=0;sim.rpm=0;next()}break;
+case'drain':o.pump=1;sim.level=Math.max(0,sim.level-5);if(read('level')<=0&&sim.level<=0){o.pump=0;next()}else if(read('level')<=0&&sim.level>0){o.pump=0;log('The sensor says empty but there is still water in the drum.','w');next()}else if(sim.tick>40){o.pump=0;fail('E11','Drain timeout. Water level never reported empty. Check the pump or a blocked filter.')}break;
+case'spin':o.motor=1;if(dead.has('tacho')&&sim.tick>6){fail('E40','No speed feedback from the tacho, so spinning is unsafe. The controller stops the motor.');break}
+if(sim.level>20&&sim.rpm>300){fail('E50','The drum is still full of water. Spinning it would wreck the bearings.');break}
+if(sim.hold){sim.hold++;if(sim.hold>16){sim.rpm=Math.max(0,sim.rpm-150);if(sim.rpm<=0){o.motor=0;sim.vib=0;next()}}break}
+if(sim.vib>50&&!dead.has('vib')){log('Imbalance detected at '+Math.round(sim.rpm)+' rpm. Slowing right down to tumble the load evenly, then trying again.','w');sim.rpm=40;sim.vib=0;sim.imbDone=true;break}
+sim.rpm=Math.min(1200,sim.rpm+60);if(!sim.imbDone&&sim.rpm>=400)sim.vib=80;
+if(sim.rpm>=1200){sim.hold=1;if(sim.vib>50){log('Spinning at 1200 rpm with an unbalanced load. Nothing detected it, so the machine shakes and walks across the floor.','f')}}break;
+case'end':o.lock=0;if(sim.tick>4)sim.locked=false;o.buzzer=1;if(sim.tick>6){o.buzzer=0;finish();return}break}
+paint()}
+$('play').onclick=()=>{if(timer){stop();$('play').textContent='Carry on';return}
+if(sim.i<0){$('log').innerHTML='';next()}timer=setInterval(tick,140);$('play').textContent='Pause';paint()};
+$('reset').onclick=()=>{stop();sim=S0();dead.forEach(id=>stuck[id]=read0(id));$('log').innerHTML='';$('now').textContent='Press Run cycle. Each step shows which sensor the controller is waiting on and which actuators it has switched on.';$('play').disabled=false;paint()};
+const read0=id=>id==='level'?0:id==='temp'?15:id==='tacho'?0:id==='vib'?0:0;
+$('tog').addEventListener('change',e=>{const id=e.target.dataset.s;if(!id)return;if(e.target.checked)dead.delete(id);else{dead.add(id);stuck[id]=actual(id);log(find(id).n+' sensor failed. It is stuck at '+fmt(id,stuck[id])+'.','w')}paint()});
+wires();paint();
+}
+</script>
+</body>
+</html>
