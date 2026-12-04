@@ -6,7 +6,7 @@ An interactive teaching resource that shows how an everyday washing machine work
 
 ![The resource mid-cycle: the washing machine drawing on the left and the control system on the right, with the active sensors and actuators lit up](assets/screenshot.png)
 
-**Watch it first:** the [about page](https://martinsolent.github.io/washing_machine_embedded_system/about.html) has a short trailer and a one-minute captioned walkthrough. You can also open the videos directly: [trailer](assets/promo.mp4) and [walkthrough](assets/walkthrough.mp4).
+**Watch it first:** the [about page](https://martinsolent.github.io/washing_machine_embedded_system/about.html) has a short trailer and a walkthrough, both with voiceover and captions.
 
 ## Why it's here
 
@@ -30,4 +30,4 @@ It was made for undergraduate computing students, particularly for systems analy
 
 ## Using it
 
-Open the link in any modern browser. Nothing needs installing and there's no sign-in. It works on desktop, tablet and phone, and it can be linked from Moodle or embedded in another web page.
+Open the link on a laptop, tablet or phone. There's no sign-in, and it can be linked from Moodle or embedded in another web page.
