@@ -4,6 +4,10 @@ An interactive teaching resource that shows how an everyday washing machine work
 
 **Try it:** [martinsolent.github.io/washing_machine_embedded_system](https://martinsolent.github.io/washing_machine_embedded_system/)
 
+![The resource mid-cycle: the washing machine drawing on the left and the control system on the right, with the active sensors and actuators lit up](assets/screenshot.png)
+
+**Watch it first:** the [about page](https://martinsolent.github.io/washing_machine_embedded_system/about.html) has a short trailer and a one-minute captioned walkthrough. You can also open the videos directly: [trailer](assets/promo.mp4) and [walkthrough](assets/walkthrough.mp4).
+
 ## Why it's here
 
 Embedded systems can feel abstract when they're taught as block diagrams on a slide. Nearly everyone has used a washing machine, though, and most people have a rough idea of what it does: fill, heat, wash, drain, spin. That makes it a good way in. The resource takes something students already know and shows them the inputs, decisions and outputs behind it.
